@@ -106,9 +106,40 @@ function renderCountdownOnly(){var els=document.querySelectorAll("#countdowns .c
 function weatherCode(c){var map={0:["☀️","Bezchmurnie"],1:["🌤️","Przeważnie pogodnie"],2:["⛅","Częściowe zachmurzenie"],3:["☁️","Pochmurno"],45:["🌫️","Mgła"],48:["🌫️","Mgła osadzająca"],51:["🌦️","Mżawka"],53:["🌦️","Mżawka"],55:["🌧️","Mżawka"],61:["🌧️","Lekki deszcz"],63:["🌧️","Deszcz"],65:["🌧️","Silny deszcz"],71:["🌨️","Lekki śnieg"],73:["❄️","Śnieg"],75:["❄️","Silny śnieg"],80:["🌦️","Przelotny deszcz"],81:["🌧️","Przelotny deszcz"],82:["⛈️","Ulewa"],95:["⛈️","Burza"]};return map[c]||["🌡️","Warunki pogodowe"]}
 function loadWeather(lat,lon,i){var url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FWarsaw";fetch(url).then(function(r){return r.json()}).then(function(j){var c=j.current,w=weatherCode(c.weather_code);$("icon"+i).textContent=w[0];$("temp"+i).textContent=Math.round(c.temperature_2m)+"°C";$("desc"+i).textContent=w[1];$("extra"+i).textContent="Odczuwalna "+Math.round(c.apparent_temperature)+"° · wiatr "+Math.round(c.wind_speed_10m)+" km/h · wilgotność "+c.relative_humidity_2m+"%";$("weatherUpdated").textContent="Aktualizacja: "+new Date().toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"})}).catch(function(){$("desc"+i).textContent="Pogoda chwilowo niedostępna"})}
 function loadIcs(){if(!data.ics)return;var url=data.ics.replace(/^webcal:/,"https:");fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(url)).then(function(r){return r.text()}).then(function(txt){var lines=txt.replace(/\r\n/g,"\n").replace(/\n[ \t]/g,"").split("\n"),ev=null,arr=[];lines.forEach(function(l){if(l==="BEGIN:VEVENT")ev={};else if(l==="END:VEVENT"&&ev){arr.push(ev);ev=null}else if(ev){var p=l.indexOf(":");if(p>0)ev[l.slice(0,p).split(";")[0]]=l.slice(p+1)}});var imported=arr.map(function(e){return {id:"ics"+(e.UID||id()),date:(e.DTSTART||"").slice(0,8).replace(/(\d{4})(\d{2})(\d{2})/,"$1-$2-$3"),text:e.SUMMARY||"Wydarzenie",ics:true}}).filter(function(e){return e.date}).sort(function(a,b){return a.date.localeCompare(b.date)}).slice(0,5);if(imported.length){$("events").innerHTML=imported.map(function(x){return '<div class="event"><div class="eventtime">'+esc(x.date)+'</div><div class="eventtitle">'+esc(x.text)+'</div><div class="day">Kalendarz iCloud</div></div>'}).join("")}}).catch(function(){$("events").innerHTML+='<div class="small muted">Nie udało się pobrać kalendarza. Sprawdź link i dostępność proxy.</div>'})}
-window.connectFirebase=function(){var cfg={apiKey:$("fbApi").value.trim(),authDomain:$("fbAuth").value.trim(),databaseURL:$("fbDb").value.trim(),projectId:$("fbProject").value.trim(),email:$("fbEmail").value.trim()};var pass=$("fbPassword").value;if(!cfg.apiKey||!cfg.authDomain||!cfg.databaseURL||!cfg.projectId||!cfg.email||!pass){alert("Uzupełnij wszystkie pola Firebase.");return}localStorage.setItem("fbConfig",JSON.stringify(cfg));var script=document.createElement("script");script.src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js";script.onload=function(){var s=document.createElement("script");s.src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js";s.onload=function(){var t=document.createElement("script");t.src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js";t.onload=function(){try{firebaseApp=firebase.initializeApp({apiKey:cfg.apiKey,authDomain:cfg.authDomain,databaseURL:cfg.databaseURL,projectId:cfg.projectId});auth=firebaseApp.auth();db=firebaseApp.database();auth.signInWithEmailAndPassword(cfg.email,pass).then(function(){remoteReady=true;$("syncState").textContent="Synchronizacja aktywna";ref=db.ref("familyDashboard/main");ref.on("value",function(snap){var v=snap.val();if(v){applyingRemote=true;data=Object.assign({},defaults,v);saveLocal();render();applyingRemote=false}else{persist()}});alert("Połączono z rodzinną bazą danych.")}).catch(function(e){alert("Nie udało się zalogować: "+e.message)})}catch(e){alert("Błąd konfiguracji Firebase: "+e.message)}};document.head.appendChild(t)};document.head.appendChild(s)};document.head.appendChild(script)};
-window.logoutFirebase=function(){if(auth)auth.signOut();remoteReady=false;$("syncState").textContent="Tryb lokalny";alert("Wylogowano.")};
-render();tick();setInterval(tick,1000);loadWeather(52.2297,21.0122,0);loadWeather(50.8,19.5,1);setInterval(function(){loadWeather(52.2297,21.0122,0);loadWeather(50.8,19.5,1)},1800000);loadIcs();
+function activateFirebase(cfg,showAlert){
+ function ready(){
+  try{
+   if(!firebaseApp) firebaseApp=firebase.initializeApp({apiKey:cfg.apiKey,authDomain:cfg.authDomain,databaseURL:cfg.databaseURL,projectId:cfg.projectId});
+   auth=firebaseApp.auth();db=firebaseApp.database();
+   auth.onAuthStateChanged(function(user){
+    if(user){
+     remoteReady=true;$('syncState').textContent='Synchronizacja aktywna';
+     ref=db.ref('familyDashboard/main');ref.off('value');
+     ref.on('value',function(snap){var v=snap.val();if(v){applyingRemote=true;data=Object.assign({},defaults,v);saveLocal();render();applyingRemote=false}else{persist()}});
+     if(showAlert)alert('Połączono z rodzinną bazą danych.');
+    }else{remoteReady=false;$('syncState').textContent='Tryb lokalny';if(ref)ref.off('value');}
+   });
+  }catch(e){$('syncState').textContent='Błąd Firebase';if(showAlert)alert('Błąd konfiguracji Firebase: '+e.message);}
+ }
+ if(window.firebase&&firebase.auth&&firebase.database){ready();return;}
+ var urls=['https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js','https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js','https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js'];
+ function loadAt(i){if(i>=urls.length){ready();return;}var sc=document.createElement('script');sc.src=urls[i];sc.onload=function(){loadAt(i+1)};sc.onerror=function(){$('syncState').textContent='Brak połączenia';if(showAlert)alert('Nie udało się załadować biblioteki Firebase. Sprawdź internet i spróbuj ponownie.');};document.head.appendChild(sc)}
+ loadAt(0);
+}
+window.connectFirebase=function(){
+ var cfg={apiKey:$('fbApi').value.trim(),authDomain:$('fbAuth').value.trim(),databaseURL:$('fbDb').value.trim(),projectId:$('fbProject').value.trim(),email:$('fbEmail').value.trim()};
+ var pass=$('fbPassword').value;
+ if(!cfg.apiKey||!cfg.authDomain||!cfg.databaseURL||!cfg.projectId||!cfg.email||!pass){alert('Uzupełnij wszystkie pola Firebase.');return;}
+ localStorage.setItem('fbConfig',JSON.stringify(cfg));
+ activateFirebase(cfg,false);
+ var waitForAuth=function(){if(!auth){setTimeout(waitForAuth,150);return;}auth.signInWithEmailAndPassword(cfg.email,pass).then(function(){$('fbPassword').value='';alert('Połączono z rodzinną bazą danych.');}).catch(function(e){alert('Nie udało się zalogować: '+e.message);});};
+ waitForAuth();
+};
+window.logoutFirebase=function(){if(auth)auth.signOut().then(function(){remoteReady=false;$('syncState').textContent='Tryb lokalny';alert('Wylogowano.');});else{$('syncState').textContent='Tryb lokalny';alert('Wylogowano.');}};
+render();
+// Automatyczne odtwarzanie sesji Firebase zapisanej przez przeglądarkę.
+try{var savedCfg=JSON.parse(localStorage.getItem('fbConfig')||'null');if(savedCfg&&savedCfg.apiKey&&savedCfg.authDomain&&savedCfg.databaseURL&&savedCfg.projectId){$('syncState').textContent='Łączenie…';activateFirebase(savedCfg,false);}}catch(e){}
+tick();setInterval(tick,1000);loadWeather(52.2297,21.0122,0);loadWeather(50.8,19.5,1);setInterval(function(){loadWeather(52.2297,21.0122,0);loadWeather(50.8,19.5,1)},1800000);loadIcs();
 })();
 </script>
 </body></html>
