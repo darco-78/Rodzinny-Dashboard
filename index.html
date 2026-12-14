@@ -53,11 +53,13 @@ input,textarea,select{background:rgba(8,15,26,.72);border-color:#3a4b65;border-r
   .topright{gap:6px;flex-wrap:wrap;justify-content:flex-end}
   .topright button{font-size:11px;padding:8px 9px;min-height:34px}
   .topright .pill{display:none}
-  .side-nav{left:10px;right:10px;top:auto;bottom: max(9px, env(safe-area-inset-bottom));width:auto;height:64px;padding:6px 5px;display:flex;flex-direction:row;justify-content:space-around;gap:2px;border:1px solid rgba(151,180,220,.2);border-radius:19px;background:rgba(12,20,33,.94);box-shadow:0 12px 35px rgba(0,0,0,.42);backdrop-filter:blur(20px)}
+  .side-nav{left:10px;right:10px;top:auto;bottom:max(9px,env(safe-area-inset-bottom));width:auto;height:78px;padding:7px 8px;display:flex;flex-direction:row;justify-content:flex-start;align-items:stretch;gap:5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;border:1px solid rgba(151,180,220,.25);border-radius:20px;background:rgba(10,17,29,.97);box-shadow:0 12px 35px rgba(0,0,0,.48);backdrop-filter:blur(20px)}
+  .side-nav::-webkit-scrollbar{display:none}
   .nav-brand{display:none}
-  .side-nav a{flex:1;min-width:0;padding:6px 1px;display:flex;flex-direction:column;justify-content:center;gap:2px;border-radius:12px;font-size:9px;white-space:nowrap}
-  .side-nav a span{font-size:17px;width:auto;line-height:1.1}
-  main{margin:0;grid-template-columns:1fr;padding:8px 11px calc(88px + env(safe-area-inset-bottom));gap:11px}
+  .side-nav a{flex:0 0 65px;min-width:65px;max-width:65px;padding:5px 2px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:13px;font-size:10px;line-height:1.1;white-space:normal;text-align:center;overflow-wrap:anywhere;color:#c3d1e5}
+  .side-nav a span{display:flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 34px;border-radius:11px;background:rgba(104,151,218,.17);border:1px solid rgba(145,184,255,.18);font-size:21px;line-height:1;color:#b9d4ff}
+  .side-nav a:active,.side-nav a:focus{background:rgba(117,159,218,.24);color:#fff}
+  main{margin:0;grid-template-columns:1fr;padding:8px 11px calc(105px + env(safe-area-inset-bottom));gap:11px}
   .wide,.full{grid-column:1}
   .card{padding:15px;border-radius:17px}
   .card h2{font-size:12px;margin-bottom:13px}
@@ -70,7 +72,7 @@ input,textarea,select{background:rgba(8,15,26,.72);border-color:#3a4b65;border-r
   .forecast{gap:3px}.forecastday{padding:6px 1px}.forecastday .fdname{font-size:9px}
   .settingsgrid{grid-template-columns:1fr}.notelist{grid-template-columns:1fr 1fr}.weathergrid{grid-template-columns:1fr}.weather{padding:11px}
   .formrow{gap:6px}.formrow button{padding:8px 10px;font-size:12px}
-  .footer{margin:0;padding:0 12px calc(88px + env(safe-area-inset-bottom));font-size:10px}
+  .footer{margin:0;padding:0 12px calc(105px + env(safe-area-inset-bottom));font-size:10px}
   #loginGate{margin-top:20px}
   body:not(.authenticated) .side-nav{display:none}
 }
